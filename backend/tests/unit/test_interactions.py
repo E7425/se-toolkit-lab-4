@@ -24,3 +24,47 @@ def test_filter_returns_interaction_with_matching_ids() -> None:
     result = _filter_by_item_id(interactions, 1)
     assert len(result) == 1
     assert result[0].id == 1
+
+def test_filter_excludes_interaction_with_different_learner_id() -> None:
+    interactions = [_make_log(item_id=1, learner_id=2, id=1)]
+    result = _filter_by_item_id(interactions, 1)
+    assert len(result) == 1
+    assert result[0].item_id == 1
+    assert result[0].learner_id == 2
+    assert result[0].id == 1
+
+
+def test_filter_with_item_id_zero_returns_matching_logs() -> None:
+    """Boundary value test: item_id=0 should match logs with item_id=0."""
+    interactions = [
+        _make_log(1, 1, 0),
+        _make_log(2, 1, 1),
+    ]
+    result = _filter_by_item_id(interactions, 0)
+    assert len(result) == 1
+    assert result[0].item_id == 0
+
+
+def test_filter_with_multiple_matching_item_ids_returns_all() -> None:
+    """Edge case: multiple logs with same item_id should all be returned."""
+    interactions = [
+        _make_log(1, 1, 5),
+        _make_log(2, 2, 5),
+        _make_log(3, 1, 3),
+    ]
+    result = _filter_by_item_id(interactions, 5)
+    assert len(result) == 2
+    assert all(i.item_id == 5 for i in result)
+
+
+def test_log_creation_with_empty_kind_string() -> None:
+    """Edge case: empty string for kind field should be accepted."""
+    log = InteractionLog(learner_id=1, item_id=1, kind="")
+    assert log.kind == ""
+
+
+def test_log_creation_with_negative_ids() -> None:
+    """Edge case: negative learner_id and item_id should be accepted."""
+    log = InteractionLog(learner_id=-1, item_id=-1, kind="attempt")
+    assert log.learner_id == -1
+    assert log.item_id == -1
